@@ -1,3 +1,4 @@
+import {complexIntent} from './complex-intake.mjs?v=20261224-3';
 /* Browser-side prototype. No fetch, storage, external library or telemetry. */
 const norm=x=>x.normalize('NFKC').replace(/[\u0591-\u05c7]/g,'').replace(/[׳״'"`]/g,'').replace(/[\u200e\u200f]/g,'').replace(/[‐‑–—]/g,' ').trim();
 const rules={
@@ -78,6 +79,8 @@ export function readChat(text,{mode,caseID,state={}}){
  if(/^(?:תודה|תודה רבה|סבבה תודה|תודה לך)[! .?]*$/u.test(t))return {ok:true,local:'thanks'};
  if(mode==='role'){
   if(caseID==='danny'){
+   if(/הודעת דחייה|דחו (?:לך|לכם)|קיבלת.{0,12}דחייה/.test(t))return {ok:true,request:{mode:'role_chat',caseID,intents:['decision_status'],recent:(state.recent??[]).slice(0,3)}};
+   if(/(?:מה הסיכון|עד אז|לדחות הכל|לדחות הכול)|(?:אוכל.{0,25}מחר.{0,30}שכר דירה)/.test(t))return {ok:true,request:{mode:'role_chat',caseID,intents:['triage'],recent:(state.recent??[]).slice(0,3)}};
    const patterns={housing:/(דיור|שכר דירה|שכירות|בעל הדירה|חוב לדירה|איפה (?:תגור|תלך|תישנו))/u,timing:/(מתי|עד מתי|כמה זמן|דדליין|כמה ימים)/u,previous:/(מה (?:ניסית|עשית)|מה כבר (?:עשית|ניסית)|ניסית לפנות)/u,support:/(מי (?:עוזר|יכול לעזור)|תמיכה|משפחה עוזרת|אפשר להיעזר)/u,feel:/(איך אתה מרגיש|מה מלחיץ|מה מדאיג|מה (?:הכי )?מפחיד|למה התבייש|אתה מתבייש)/u,action:/(תוכל (?:לפנות|לדבר)|מוכן לדבר|כדאי (?:שתפנה|לדבר)|בוא נפנה|תדבר עם המפקד|ממליץ (?:שתדבר|לפנות))/u,reassure:/(אני שומע|אני מבין|אתה לא לבד|קשה לך|אני איתך|תודה ששיתפת|נעבור את זה)/u,need:/(מה הכי דחוף|מה הבעיה|מה צריך עכשיו|איך אפשר לעזור|חסר אוכל|אוכל לתינוק|אוכל למחר)/u,reported:/(פנית למפקד|אמרת למפקד|סיפרת למפקד|עדכנת|דיווחת)/u};
    const specific=Object.keys(patterns).filter(k=>patterns[k].test(t));
    if(specific.length){const extra=Object.keys(soldierPatterns).filter(k=>['income','children','docs','existing'].includes(k)&&soldierPatterns[k].test(t));return {ok:true,request:{mode:'role_chat',caseID,intents:[...new Set([...specific,...extra])].slice(0,3),recent:(state.recent??[]).slice(0,3)}};}
@@ -111,16 +114,17 @@ export function readChat(text,{mode,caseID,state={}}){
  return p;
 }
 const basic=()=>({mode:'guided',path:'family',stage:'unknown',status:'unknown',children:'unknown',income:'unknown'});
-const assent=/^(?:כן|כן בהחלט|נכון|אכן)[,. !?]*$/u, denial=/^(?:לא|ממש לא|לא כרגע)[,. !?]*$/u;
+const assent=/^(?:כן|כן בהחלט|כן בבקשה|כן בטח|נכון|אכן|אוקיי|אוקי|בסדר|סבבה)[,. !?]*$/u, denial=/^(?:לא|ממש לא|לא כרגע|לא תודה)[,. !?]*$/u;
 export function guideInput(raw,{mode,guide,next}={}){
  if(mode!=='qa'||typeof raw!=='string'||raw.length>260)return null;
  const t=norm(raw);if(pii.test(t)||reject.test(t))return null;
+ const specialty=complexIntent(t);if(specialty&&!/(מילואים|שירות קבע|עוד לא התגייס|טרם התגייס|מלשב)/.test(t))return {mode:'qa_complex',case:specialty};
  const spouse=/(אשתי|בעלי|אשתך|בעלך|בת הזוג|בן הזוג|בת זוג|בן זוג|לבני הזוג|נשוי|נשואה|נישוא|מתחת[נףן]|התחת[נףן]|להתחת[נףן]|נשואים)/u.test(t),parents=/(הורים|הוריי|הורי[וה]|עבור ההורים|אבא|אמא)/u.test(t),talk=domain.test(t);
  const advanceOutside=/(עוד לא התגייס|לפני (?:ה)?גיוס|טרם התגייס|מילואים|שירות קבע|חייל(?:ת)? קבע)/u.test(t);
  const another=/^(?:מה לגבי|ומה לגבי|ואם|ומה עם)/u.test(t)&&/(הורים|בת זוג|בן זוג)/u.test(t);
  const admin=/(תקר[הת]|תקרות|כמה כסף|מה הסכום|עיכוב|רטרואקטיב|ערעור|דחו|נדחת|דחיית|מסמכים|איך מגיש|איפה מגיש|למי פונים|לחדש|הכנסה השתנתה|התחיל[הת]? לעבוד|הפסיק[הת]? לעבוד)/u.test(t);
  if(admin)return null;
- const mentionsFamily=(spouse||parents)&&/(זכ[וא]|(?:לא )?מגיע|תשלום|תשמש|תשלומי משפחה|הכנס|עובד|סטודנט|שירות|סיוע)/u.test(t);
+ const mentionsFamily=(spouse||parents)&&/(זכ[וא]|(?:לא )?מגיע|תשלום|תשמש|תשלומי משפחה|הכנס|עובד|שכיר|מועסק|סטודנט|שירות|סיוע)/u.test(t);
  const entry=mentionsFamily||talk&&/(מי זכאי|זכאות|מה מגיע|איך נקבע|מה התנאים)/u.test(t);
  if(advanceOutside&&!(entry||next==='stage'))return null;
  const s=guide&& !another?{...guide}:basic();
@@ -128,7 +132,7 @@ export function guideInput(raw,{mode,guide,next}={}){
  const setters={
   stage:advanceOutside?'outside':/(?:חייל|חיילת|שירות|משרת|משרתת) (?:בשירות )?בחובה|חייל(?:ת)? חובה|בשירות חובה|כבר (?:התגייסתי|ביחידה)|אני בחובה/u.test(t)||(next==='stage'&&assent.test(t))?'mandatory':next==='stage'&&denial.test(t)?'outside':null,
   status:/(בת שירות|בן שירות|שירות לאומי|עושה שירות לאומי|משרתת בצבא)/u.test(t)?'service':/(סטודנט|לומדת|לומד|לימודים)/u.test(t)?'student':/(לא רשומ|אינה רשומ)/u.test(t)?'unregistered':/(רשומ.*דורש|דורש(?:ת)? עבודה)/u.test(t)?'jobseeker':/(לא עובד|מובטל|בלי עבודה|מחוסר עבודה)/u.test(t)?'none':/(עובד|עבודה בשכר|מועסק|שכיר|יש עבודה)/u.test(t)?'work':null,
-  children:/(אין (?:לנו |לה |לו )?ילד|בלי ילד|לא מגדלים ילד)/u.test(t)||next==='children'&&denial.test(t)?'no':/(ילד (?:שהפרנסה שלו עליה|שהפרנסה שלו עליו|שפרנסתו עליה|שפרנסתו עליו))/u.test(t)||next==='children'&&assent.test(t)?'yes':null,
+  children:/(אין (?:לנו |לה |לו )?ילד|בלי ילד|לא מגדלים ילד|הפרנסה שלו לא עליה|פרנסתו לא עליה|לא תלוי בה|לא שפרנסתו עליה)/u.test(t)||next==='children'&&denial.test(t)?'no':/(ילד (?:שהפרנסה שלו עליה|שהפרנסה שלו עליו|שפרנסתו עליה|שפרנסתו עליו))/u.test(t)||next==='children'&&assent.test(t)?'yes':null,
   income:/(?:אין|בלי) (?:לה |לו |להם )?הכנסה|אין (?:לה |לו |להם )?הכנס(?:ה|ות) נוספ|רק דמי כיס/u.test(t)||(['income','parents'].includes(next)&&denial.test(t))?'no':/יש (?:לה |לו |להם |להורים |להורים שלי )?הכנסה|להורים יש הכנסה|בנוסף לדמי הכיס/u.test(t)||(['income','parents'].includes(next)&&assent.test(t))?'yes':null
  };
  let changed=false;
