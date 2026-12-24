@@ -1,5 +1,5 @@
-import {reasonIntake} from './reason-intake.mjs?v=20261224-4';
-import {complexIntent} from './complex-intake.mjs?v=20261224-4';
+import {reasonIntake} from './reason-intake.mjs?v=20261224-5';
+import {complexIntent} from './complex-intake.mjs?v=20261224-5';
 /* Browser-side prototype. No fetch, storage, external library or telemetry. */
 const norm=x=>x.normalize('NFKC').replace(/[\u0591-\u05c7]/g,'').replace(/[׳״'"`]/g,'').replace(/[\u200e\u200f]/g,'').replace(/[‐‑–—]/g,' ').trim();
 const rules={
@@ -110,6 +110,7 @@ export function readChat(text,{mode,caseID,state={}}){
  if((state.topic||state.guide||state.reason)&&!outOfDomain.test(t)&&/^(?:ו)?(?:איך מגישים|איך פותחים בקשה|איפה מגישים|אז למי פונים|למי פונים כדי להגיש|איך פונים|מה הצעד הבא|מה עושים עכשיו)(?: עבורם| בשבילם| להורים| עבורה)?[. ?!]*$/u.test(t))return turn('apply','next_step');
  if((state.topic||state.guide||state.reason)&&/^(?:ו)?מה תקרת (?:ה)?תשלום(?: (?:המצטברת|הכוללת|הכללית))?[. ?!]*$/u.test(t))return turn('amount','ceiling_payment');
  let p=parseTyped(text,{mode:'qa'});
+ if((!p.ok||p.request?.topics?.[0]==='overview')&&!outOfDomain.test(t)){const more=reasonIntake(t,state.reason??(state.guide||state.topic?{topics:[],facts:[]}:null),true);if(more)return {ok:true,request:more};}
  if(!p.ok&&state.topic&&!outOfDomain.test(t)&&/^(ומה לגבי|ואם|ואיך|ומה עם|כמה זמן|איזה מסמכ|אילו מסמכ|מתי)[\s?]/u.test(t)){
   p=parseTyped('תשמש '+text,{mode:'qa'});
   if(p.request?.topics?.[0]==='overview')return unsup();

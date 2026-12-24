@@ -1,5 +1,5 @@
-import {dialogueLocal} from './dialog-local.mjs?v=20261224-4';
-import {readChat,guideInput} from './guided-intake.mjs?v=20261224-4';
+import {dialogueLocal} from './dialog-local.mjs?v=20261224-5';
+import {readChat,guideInput} from './guided-intake.mjs?v=20261224-5';
 import bank from './content.mjs';
 import danny from './danny-cases.mjs';
 const endpoint='https://tashmash-contest-api-dormant.vercel.app/api/ask';
@@ -36,7 +36,7 @@ async function send(value){
  const local=isPrivate?null:dialogueLocal(meaning,{mode:active,pending:s.context.localNext,guide:s.context.guide,guideNext:s.context.guideNext,caseItem:cases[k]});
  if(local){s.context.localNext=local.next;if(local.seed)Object.assign(s.context,local.seed,{continuePrompt:{question:local.question,choices:local.choices}});if(local.enter){add(s,{text:'ממשיכים לשיחה עם דני במצב חייל מדומה.'});$('case').value=local.enter;choose('role');return;}add(s,local);paint();return;}
  if(parsed.ok)s.context.localNext=null;
- if(!parsed.ok){if(!isPrivate&&k==='qa'&&!s.context.guideNext)s.context.localNext='qa_recovery';add(s,{text:isPrivate?'אפשר להמשיך בלי פרטים מזהים. ההודעה לא נשמרה בשיחה.':k==='qa'?s.context.guideNext?'אין לי תשובה לנושא הזה. אפשר להמשיך בבירור שהתחלנו.':'אין לי מקור לנושא הזה בתרגול. מה תרצה לברר לגבי בקשה, זכאות או תשלום של תשמ״ש?':k==='danny'?'לא בטוח שהבנתי. הכי דחוף לי שיהיה אוכל לילד מחר. רצית לשאול על זה, על שכר הדירה או על מי שכבר דיברתי איתו?' :'אני לא בטוח למה התכוונת. רוצה לשאול על מה שסיפרתי או על מה שכבר עשיתי מול הת״ש?',...(k==='qa'&&!isPrivate&&s.context.guideNext?s.context.continuePrompt??{}:{})});paint();return;}
+ if(!parsed.ok){if(!isPrivate&&k==='qa'&&!s.context.guideNext)s.context.localNext='qa_recovery';add(s,{text:isPrivate?'אפשר להמשיך בלי פרטים מזהים. ההודעה לא נשמרה בשיחה.':k==='qa'?s.context.guideNext?'אין לי תשובה לנושא הזה. אפשר להמשיך בבירור שהתחלנו.':(/צבא|צבאי|חייל|יחידה|מפקד|בסיס|שירות|תשמש/.test(meaning)?'אני מכיר את כללי תשלומי המשפחה, לא כל נושא בצבא. אם זה קשור לבקשת תשמ״ש שלך, מה בדיוק תרצה לבדוק?':'אני כאן בעיקר לשאלות על תשמ״ש. אם תרצה, אפשר להתחיל מהזכאות שלך או מאיך שמגישים בקשה.'):k==='danny'?'לא בטוח שהבנתי. הכי דחוף לי שיהיה אוכל לילד מחר. רצית לשאול על זה, על שכר הדירה או על מי שכבר דיברתי איתו?' :'אני לא בטוח למה התכוונת. רוצה לשאול על מה שסיפרתי או על מה שכבר עשיתי מול הת״ש?',...(k==='qa'&&!isPrivate&&s.context.guideNext?s.context.continuePrompt??{}:{})});paint();return;}
  if(parsed.local){add(s,{text:parsed.local==='hello'?(k==='qa'?'היי. מה תרצה לברר על תשלומי משפחה?':'היי. תודה שעוזרים לי. מה כדאי לברר קודם?'):(k==='qa'?'בשמחה.':'תודה שעזרתם לי להבין מה לעשות.')});paint();return;}
  const waiting={text:k==='qa'?'בודק במקורות…':'רגע…',pending:true};add(s,waiting);s.pending=true;paint();
  let response;

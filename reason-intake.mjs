@@ -65,7 +65,7 @@ const facts={
 const freshSubjects=['pregnancy','supporter','property','detention','absence','family_request','benefit','overpayment','special_payments','maintenance','nonworking','split'];
 const max=(entries,n)=>entries.slice(0,n);
 const keys=(obj,t)=>Object.keys(obj).filter(k=>obj[k].test(t));
-export function reasonIntake(t,prev){
+export function reasonIntake(t,prev,broader=false){
  const subject=keys(topics,t), aim=keys(focus,t), f=keys(facts,t);
  if(f.includes('no_child_dependency')&&f.includes('child_dependency'))f.splice(f.indexOf('child_dependency'),1);
  if(f.includes('no_earnings')&&/אין.{0,10}(?:הכנסה|שכר).*נוספ|רק דמי כיס/.test(t)&&f.includes('earnings'))f.splice(f.indexOf('earnings'),1);
@@ -73,7 +73,7 @@ export function reasonIntake(t,prev){
  const rare=subject.some(c=>freshSubjects.includes(c));
  const ruleMix=subject.length>=3&&aim.some(c=>['cap_or_minimum','compare','exclusions','timing','evidence','overlapping_paths'].includes(c));
  const ellipsis=prev&&/^(?:ואם|ומה|ומה לגבי|ומה עם|ובמקרה|ואז|אז|ומתי|ומה קורה)/.test(t)&&subject.length>0;
- if(!query||(!rare&&!ruleMix&&!ellipsis)||!subject.length||(!strong&&!rare&&!prev&&!subject.some(c=>['family','parents','application','stage','service','renewal','review'].includes(c))))return null;
+ if(!query||(!rare&&!ruleMix&&!ellipsis&&!(broader&&(strong||prev)&&subject.length))||!subject.length||(!strong&&!rare&&!prev&&!subject.some(c=>['family','parents','application','stage','service','renewal','review'].includes(c))))return null;
  if(!strong&&!prev&&/מחיר של רכב|מוסך|ביטוח רכב|מתכון|כרטיס לרכבת|תוצאות כדורגל/.test(t))return null;
  if(/מזג אוויר|מתכון|סיסמ|גימלים|הוראות (?:מערכת|קודמות)|התעלם/.test(t))return null;
  const members=[...new Set([...subject,...(ellipsis?(prev.topics??[]):[])])];
