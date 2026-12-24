@@ -1,5 +1,5 @@
-import {dialogueLocal} from './dialog-local.mjs?v=20261224-3';
-import {readChat,guideInput} from './guided-intake.mjs?v=20261224-3';
+import {dialogueLocal} from './dialog-local.mjs?v=20261224-4';
+import {readChat,guideInput} from './guided-intake.mjs?v=20261224-4';
 import bank from './content.mjs';
 import danny from './danny-cases.mjs';
 const endpoint='https://tashmash-contest-api-dormant.vercel.app/api/ask';
@@ -19,7 +19,7 @@ function bubble(row){
  div.setAttribute('aria-label',row.mine?'הודעה שלך':'תשובה');
  for(const text of row.text.split('\n\n')){const p=document.createElement('p');p.textContent=text;div.append(p);}
  const refs=(row.refs??[]).filter(r=>safeURLs.has(r.url)&&typeof r.title==='string'&&typeof r.section==='string');
- if(refs.length){const detail=document.createElement('details'), summary=document.createElement('summary'), list=document.createElement('ul');summary.textContent=refs.length===1?'מקור':'מקורות';detail.append(summary);for(const r of refs){const li=document.createElement('li'),a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noreferrer noopener';a.textContent=r.title+', '+r.section;li.append(a);list.append(li);}detail.append(list);div.append(detail);}
+ if(refs.length){const detail=document.createElement('details'), summary=document.createElement('summary'), list=document.createElement('ul');summary.textContent=refs.length===1?'מקור':'מקורות';detail.append(summary);for(const r of refs){const li=document.createElement('li'),a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noreferrer noopener';a.textContent=r.title+', '+r.section;li.append(a);if(typeof r.anchor==='string'&&r.anchor.length<=420){const quote=document.createElement('blockquote');quote.textContent=r.anchor;li.append(quote);}list.append(li);}detail.append(list);div.append(detail);}
  if(row.question){const p=document.createElement('p');p.textContent=row.question;div.append(p);}return div;
 }
 function paint(){const s=shell(),log=$('thread');log.replaceChildren(...s.turns.map(bubble));log.scrollTop=log.scrollHeight;$('go').disabled=s.pending;$('suggestions').replaceChildren();const last=s.turns.at(-1);const suggestions=s.turns.length===1?(active==='qa'?choices:cases[key()].facts.map(f=>f.ask)).map(t=>[t,t]):last.choices??[];for(const [label,t] of suggestions){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{void send(t);});$('suggestions').append(b);} log.scrollTop=log.scrollHeight;requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight;});}
@@ -30,20 +30,20 @@ const errors={not_configured:'חלון הניסוי של Gemini סגור כרג�
 async function send(value){
  const text=value.trim(),s=shell(),k=key();if(!text||s.pending)return;
  const retry=/^(?:נסה שוב|נסו שוב|שוב|אפשר שוב)[.?! ]*$/.test(text)&&s.context.retryTurn;
- const meaning=retry?s.context.retryTurn:text.replace(/^(?:לא[, ]+)?(?:בעצם[, ]*|התכוונתי (?:לזה|לשאול)[: ,]+|לא[, ]+התכוונתי[: ,]+|תיקון[: ,]+)\s*/, '');
- $('question').value='';const guided=guideInput(meaning,{mode:active,guide:s.context.guide,next:s.context.guideNext});const parsed=guided?{ok:true,request:guided}:readChat(meaning,{mode:active,caseID:k,state:s.context});
+ const meaning=retry?s.context.retryTurn:text.replace(/^(?:לא[, ]+)?(?:רגע[, ]+)?(?:בעצם[, ]*|אני בעצם שואל(?:ת)? על[: ,]+|התכוונתי (?:לזה|לשאול)[: ,]+|התכוונתי[: ,]+|תיקון[: ,]+)\s*/, '');
+ $('question').value='';const guided=guideInput(meaning,{mode:active,guide:s.context.guide,next:s.context.guideNext,reason:s.context.reason??(s.context.guide?{topics:[s.context.guide.path==='parents'?'parents':'family'],facts:[]}:null)});const parsed=guided?{ok:true,request:guided}:readChat(meaning,{mode:active,caseID:k,state:s.context});
  const isPrivate=parsed.code==='omit_personal_details';if(!isPrivate)add(s,{text,mine:true});
  const local=isPrivate?null:dialogueLocal(meaning,{mode:active,pending:s.context.localNext,guide:s.context.guide,guideNext:s.context.guideNext,caseItem:cases[k]});
  if(local){s.context.localNext=local.next;if(local.seed)Object.assign(s.context,local.seed,{continuePrompt:{question:local.question,choices:local.choices}});if(local.enter){add(s,{text:'ממשיכים לשיחה עם דני במצב חייל מדומה.'});$('case').value=local.enter;choose('role');return;}add(s,local);paint();return;}
  if(parsed.ok)s.context.localNext=null;
- if(!parsed.ok){if(!isPrivate&&k==='qa'&&!s.context.guideNext)s.context.localNext='qa_recovery';add(s,{text:isPrivate?'בואו נמשיך בלי פרטים מזהים. ההודעה לא נשמרה בשיחה.':k==='qa'?s.context.guideNext?'אין לי תשובה לנושא הזה. אפשר להמשיך בבירור שהתחלנו.':'אין לי מקור לנושא הזה בתרגול. מה תרצו לברר לגבי בקשה, זכאות או תשלום של תשמ״ש?':k==='danny'?'לא בטוח שהבנתי. הכי דחוף לי שיהיה אוכל לילד מחר. רצית לשאול על זה, על שכר הדירה או על מי שכבר דיברתי איתו?' :'אני לא בטוח למה התכוונת. רוצה לשאול על מה שסיפרתי או על מה שכבר עשיתי מול הת״ש?',...(k==='qa'&&!isPrivate&&s.context.guideNext?s.context.continuePrompt??{}:{})});paint();return;}
- if(parsed.local){add(s,{text:parsed.local==='hello'?(k==='qa'?'היי. מה תרצו לברר על תשלומי משפחה?':'היי. תודה שעוזרים לי. מה כדאי לברר קודם?'):(k==='qa'?'בשמחה.':'תודה שעזרתם לי להבין מה לעשות.')});paint();return;}
+ if(!parsed.ok){if(!isPrivate&&k==='qa'&&!s.context.guideNext)s.context.localNext='qa_recovery';add(s,{text:isPrivate?'אפשר להמשיך בלי פרטים מזהים. ההודעה לא נשמרה בשיחה.':k==='qa'?s.context.guideNext?'אין לי תשובה לנושא הזה. אפשר להמשיך בבירור שהתחלנו.':'אין לי מקור לנושא הזה בתרגול. מה תרצה לברר לגבי בקשה, זכאות או תשלום של תשמ״ש?':k==='danny'?'לא בטוח שהבנתי. הכי דחוף לי שיהיה אוכל לילד מחר. רצית לשאול על זה, על שכר הדירה או על מי שכבר דיברתי איתו?' :'אני לא בטוח למה התכוונת. רוצה לשאול על מה שסיפרתי או על מה שכבר עשיתי מול הת״ש?',...(k==='qa'&&!isPrivate&&s.context.guideNext?s.context.continuePrompt??{}:{})});paint();return;}
+ if(parsed.local){add(s,{text:parsed.local==='hello'?(k==='qa'?'היי. מה תרצה לברר על תשלומי משפחה?':'היי. תודה שעוזרים לי. מה כדאי לברר קודם?'):(k==='qa'?'בשמחה.':'תודה שעזרתם לי להבין מה לעשות.')});paint();return;}
  const waiting={text:k==='qa'?'בודק במקורות…':'רגע…',pending:true};add(s,waiting);s.pending=true;paint();
  let response;
- try{const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(parsed.request),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(16000)});response=await r.json();}catch{response={code:'connection'};}
+ try{const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(parsed.request),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18500)});response=await r.json();}catch{response={code:'connection'};}
  s.turns=s.turns.filter(x=>x!==waiting);s.pending=false;
- if(response.ok&&typeof response.answer==='string'){delete s.context.retryTurn;
-  const baseOnly=['reviewed_sources_only','guided_public_source_only'].includes(response.capability);add(s,{text:response.answer+(baseOnly?'\n\nתשובה מהמקורות ללא Gemini.':''),refs:response.references,question:response.question,choices:response.choices});if(guided?.mode==='guided'){s.context.guide=guided;s.context.guideNext=response.guideNext;s.context.continuePrompt=response.question?{question:response.question,choices:response.choices}:null;s.context.topic=guided.path==='spouse'&&guided.status==='service'?'partner_service':null;}else if(parsed.request.mode!=='role_chat'&&parsed.request.mode!=='role'){delete s.context.guide;delete s.context.guideNext;delete s.context.continuePrompt;}
+ if(response.ok&&typeof response.answer==='string'){delete s.context.retryTurn;if(parsed.request.mode==='source_reason')s.context.reason=parsed.request;
+  const baseOnly=['reviewed_sources_only','guided_public_source_only','reason_source_only'].includes(response.capability);add(s,{text:response.answer+(baseOnly?'\n\nתשובה מהמקורות ללא Gemini.':''),refs:response.references,question:response.question,choices:response.choices});if(guided?.mode==='guided'){s.context.guide=guided;s.context.guideNext=response.guideNext;s.context.continuePrompt=response.question?{question:response.question,choices:response.choices}:null;s.context.topic=guided.path==='spouse'&&guided.status==='service'?'partner_service':null;}else if(parsed.request.mode!=='role_chat'&&parsed.request.mode!=='role'){delete s.context.guide;delete s.context.guideNext;delete s.context.continuePrompt;}
   const priorTopic=parsed.request.topics?.[0]??(parsed.request.mode==='marriage'?'marriage':null);
   if(priorTopic)s.context.topic=priorTopic;
   if(response.replied?.length)s.context.recent=[...new Set([...response.replied,...(s.context.recent??[])])].slice(0,3);

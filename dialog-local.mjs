@@ -1,10 +1,10 @@
 // Local conversation controls. Nothing here is sent to the provider.
-const tnorm=s=>s.normalize('NFKC').replace(/[\u0591-\u05c7׳״'"`\u200e\u200f]/g,'').replace(/[?!.,]+$/,'').trim();
+const tnorm=s=>s.normalize('NFKC').replace(/[\u0591-\u05c7׳״'"`\u200e\u200f]/g,'').replace(/[,،]+/g,' ').replace(/[?!.]+$/,'').replace(/ +/g,' ').trim();
 const yes=/^(כן|כן בבקשה|כן בטח|בטח|נכון|אכן|יאללה|אוקי|אוקיי|בסדר|סבבה)$/;
 const no=/^(לא|לא[, ]+תודה|לא כרגע|ממש לא)$/;
 const meta=/^(?:רגע |אז )?(?:מי (?:זה|זאת|זו) (?:ה)?דמות|מי (?:ה)?דמות|מי (?:זה )?דני|מי אתה|מי את|מה התרחיש|על מי התרגול|עם מי מדברים|איז(?:ו|ה) דמות (?:זה|זו|יש|אתה|אתם))(?: כאן| בתרגול)?$/;
 const start=/^(?:תעביר(?: אותי)? ל(?:דני|חייל המדומה)|בוא נדבר עם דני|אפשר לדבר עם דני|פתח(?: את)? (?:ה)?תרגול עם דני|תתחיל(?: את)? (?:ה)?תרגול עם דני)$/;
-const child=/^(?:ו?מה (?:עם|לגבי)|ו?אם יש|ו?אם יש לי) (?:ה)?(?:ילד|תינוק)(?: בבית| קטן| אחד)?$/;
+const child=/^(?:ו?מה (?:עם|לגבי)|ו?אם יש|ו?מה אם יש|ו?אם יש לי) (?:ה)?(?:ילד|תינוק)(?: בבית| קטן| אחד)?$/;
 export function dialogueLocal(text,{mode,pending,guide,guideNext,caseItem}={}){
  const t=tnorm(text);
  if(mode==='qa'&&start.test(t))return {enter:'danny',next:null};
@@ -19,7 +19,7 @@ export function dialogueLocal(text,{mode,pending,guide,guideNext,caseItem}={}){
  if(mode==='qa'&&(yes.test(t)||no.test(t))&&guideNext==='path')return {text:'יש שני מסלולים שונים.',question:'לברר עבור בת או בן זוג, או עבור הורים?',choices:[['בת זוג','לבת הזוג'],['הורים','עבור ההורים']],next:null};
  if(mode==='qa'&&(yes.test(t)||no.test(t))&&!guideNext){
   if(pending==='qa_recovery')return {text:'אפשר להתחיל מנושא אחד.',question:'לברר על זכאות לבת זוג, זכאות להורים או על בקשה שכבר הוגשה?',choices:[['בת זוג','אני נשוי, למה אני זכאי?'],['הורים','אני חייל חובה, ההורים זכאים לתשמ״ש?'],['הגשת בקשה','איך מגישים בקשת תשמ״ש?']],next:'qa_recovery'};
-  return {text:'אין לי כאן שאלה קודמת של כן או לא.',question:'מה תרצו לבדוק: זכאות, הגשת בקשה או תשלום?',next:'qa_recovery'};
+  return {text:'אין לי כאן שאלה קודמת של כן או לא.',question:'מה תרצה לבדוק: זכאות, הגשת בקשה או תשלום?',next:'qa_recovery'};
  }
  return null;
 }
